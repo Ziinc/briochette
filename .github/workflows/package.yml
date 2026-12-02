@@ -11,7 +11,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  LEVAIN_REV: 0f155a35becb69663b04156304c3f0466a65b17e
+  LEVAIN_REV: 3918b9642d103491c1ffe4e2b9312d0b4f7353db
 
 jobs:
   desktop:
