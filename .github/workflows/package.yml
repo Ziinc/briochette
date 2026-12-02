@@ -81,7 +81,7 @@ jobs:
               uv run pytest examples/counter/e2e ;;
             Windows)
               setup="$(ls dist/counter/bundle/nsis/*-setup.exe)"
-              "$setup" /S
+              MSYS_NO_PATHCONV=1 "$setup" /S  # else Git Bash turns /S into a path and the installer waits on its UI
               ls -R "$LOCALAPPDATA/counter" | head -20
               export BRIOCHETTE_LAUNCH="$LOCALAPPDATA/counter/counter_app.exe"
               uv run pytest examples/counter/e2e -v ;;
