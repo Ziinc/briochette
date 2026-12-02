@@ -1,0 +1,94 @@
+name: Package
+
+# M4: `briochette build --target desktop` bundles an app with a host that is
+# already built and python-build-standalone from uv; nothing compiles at
+# bundle time. Each OS bundles the counter, then drives the bundled app with
+# playwright-python.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  LEVAIN_REV: fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bundles: appimage,deb
+          - os: macos-15
+            bundles: dmg
+          - os: windows-2025
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host
+          key: package
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: runner.os == 'Linux'
+        name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev \
+            libssl-dev libxkbcommon-dev libxkbcommon-x11-dev libvulkan-dev mesa-vulkan-drivers \
+            libwayland-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev libgbm-dev \
+            libegl-dev libxrandr-dev clang xvfb libfuse2 file
+      - name: python-build-standalone, which the host links and the app ships
+        run: |
+          uv python install --managed-python 3.13
+          echo "PYO3_PYTHON=$(uv python find --managed-python 3.13)" >> "$GITHUB_ENV"
+      # The release workflow builds this once and ships it in the wheel; here
+      # it is built with the playwright feature to drive the bundled app.
+      - run: cargo build -p briochette_host --features playwright
+        working-directory: host
+      - run: cargo install --git https://github.com/Ziinc/levain --rev "$LEVAIN_REV" levain-pack --locked
+      - name: Bundle the counter
+        run: |
+          exe=host/target/debug/briochette_host
+          [ "$RUNNER_OS" = Windows ] && exe="$exe.exe"
+          uv run briochette build --target desktop --project examples/counter \
+            --host-binary "$exe" --bundles "${{ matrix.bundles }}" --out dist/counter
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+      - name: The bundled app, end to end
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              export BRIOCHETTE_LAUNCH="$(ls "$PWD"/dist/counter/bundle/appimage/*.AppImage)"
+              xvfb-run -a uv run pytest examples/counter/e2e ;;
+            macOS)
+              export BRIOCHETTE_LAUNCH="$PWD/dist/counter/target/release/bundle/macos/counter.app/Contents/MacOS/counter_app"
+              uv run pytest examples/counter/e2e ;;
+            Windows)
+              setup="$(ls dist/counter/bundle/nsis/*-setup.exe)"
+              "$setup" /S
+              export BRIOCHETTE_LAUNCH="$LOCALAPPDATA/counter/counter_app.exe"
+              uv run pytest examples/counter/e2e ;;
+          esac
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: counter-${{ runner.os }}
+          path: dist/counter/bundle
+          if-no-files-found: warn

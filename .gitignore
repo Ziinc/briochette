@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.egg-info/
+
+# Filled by the release workflow: the prebuilt host and its Tauri project.
+src/briochette/_bin/

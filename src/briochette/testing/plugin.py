@@ -181,23 +181,29 @@ def app_page(request, tmp_path):
 
     Runs the host named by ``BRIOCHETTE_HOST`` (built with its ``playwright``
     feature) on the project's app, and connects playwright-python to it.
-    Needs a display (``xvfb-run -a`` on Linux CI).
+    With ``BRIOCHETTE_LAUNCH``, runs that instead: a built app (an AppImage,
+    the binary in a .app, an installed exe) with its own bundled app and
+    Python. Needs a display (``xvfb-run -a`` on Linux CI).
     """
+    launch = os.environ.get("BRIOCHETTE_LAUNCH")
     host = os.environ.get("BRIOCHETTE_HOST")
-    if not host:
+    if not (launch or host):
         pytest.skip("set BRIOCHETTE_HOST to a host built with the playwright feature")
     from playwright.sync_api import sync_playwright
 
-    root = app_dir(_project(request.path), tmp_path / "app")
     endpoint_file = tmp_path / "endpoint"
     log = open(tmp_path / "host.log", "wb")
     env = {
         **os.environ,
-        "BRIOCHETTE_APP": str(root),
         "GPUI_PLAYWRIGHT": "127.0.0.1:0",
         "GPUI_PLAYWRIGHT_ENDPOINT_FILE": str(endpoint_file),
     }
-    process = subprocess.Popen([host], env=env, stdout=log, stderr=subprocess.STDOUT)
+    if launch:
+        command = [launch, *(["--appimage-extract-and-run"] if launch.endswith(".AppImage") else [])]
+    else:
+        env["BRIOCHETTE_APP"] = str(app_dir(_project(request.path), tmp_path / "app"))
+        command = [host]
+    process = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
         endpoint = _await_endpoint(endpoint_file, process, tmp_path / "host.log")
         with sync_playwright() as p:
