@@ -55,7 +55,7 @@ jobs:
       - name: python-build-standalone, which the host links and the app ships
         run: |
           uv python install --managed-python 3.13
-          echo "PYO3_PYTHON=$(uv python find --managed-python 3.13)" >> "$GITHUB_ENV"
+          echo "PYO3_PYTHON=$(uv python find --managed-python --system 3.13)" >> "$GITHUB_ENV"
       # The release workflow builds this once and ships it in the wheel; here
       # it is built with the playwright feature to drive the bundled app.
       - run: cargo build -p briochette_host --features playwright

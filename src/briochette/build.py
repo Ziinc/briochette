@@ -113,8 +113,9 @@ def desktop_python(version=DESKTOP_PYTHON):
     if uv is None:
         raise RuntimeError("briochette build needs uv on PATH")
     subprocess.run([uv, "python", "install", "--managed-python", version], check=True)
+    # --system: not the project's .venv, which uv finds first.
     found = subprocess.run(
-        [uv, "python", "find", "--managed-python", version], check=True, capture_output=True, text=True
+        [uv, "python", "find", "--managed-python", "--system", version], check=True, capture_output=True, text=True
     ).stdout.strip()
     exe = Path(found)
     # bin/python3.13 on Unix; python.exe at the root on Windows.

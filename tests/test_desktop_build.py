@@ -3,6 +3,7 @@ BRIOCHETTE_HOST), Python from python-build-standalone through uv, and the
 bundle from levain-pack."""
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -108,3 +109,16 @@ def test_desktop_build_runs_levain_pack_bundle(tmp_path, monkeypatch):
     assert json.loads(Path(flags["--config"]).read_text())["bundle"]["linux"]["deb"]["depends"] == ["libpython3.13"]
     # linuxdeploy finds libpython for the AppImage on the library path.
     assert str(python / "lib") in kw["env"]["LD_LIBRARY_PATH"]
+
+
+@pytest.mark.skipif(not shutil.which("uv"), reason="needs uv")
+def test_desktop_python_is_the_standalone_install_not_the_projects_venv(tmp_path, monkeypatch):
+    project = tmp_path / "app"
+    project.mkdir()
+    (project / ".venv").mkdir()
+    (project / ".venv" / "pyvenv.cfg").write_text("home = /nowhere\n")
+    monkeypatch.chdir(project)
+    root = build.desktop_python()
+    assert not (root / "pyvenv.cfg").exists()
+    stdlib = root / "Lib" if sys.platform == "win32" else root / "lib" / f"python{build.DESKTOP_PYTHON}"
+    assert (stdlib / "os.py").is_file()

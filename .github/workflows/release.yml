@@ -53,7 +53,7 @@ jobs:
       - name: python-build-standalone, which the host links
         run: |
           uv python install --managed-python 3.13
-          echo "PYO3_PYTHON=$(uv python find --managed-python 3.13)" >> "$GITHUB_ENV"
+          echo "PYO3_PYTHON=$(uv python find --managed-python --system 3.13)" >> "$GITHUB_ENV"
       - run: cargo build -p briochette_host --release
         working-directory: host
       - name: The host and its Tauri project, in the package
