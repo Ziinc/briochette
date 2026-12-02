@@ -80,15 +80,17 @@ jobs:
           mkdir -p "$vk"
           curl -sSfL -o "$vk/rt.zip" https://sdk.lunarg.com/sdk/download/1.4.309.0/windows/VulkanRT-1.4.309.0-Components.zip
           unzip -q "$vk/rt.zip" -d "$vk"
-          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --dir "$vk"
+          gh release download 26.3.1 --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --dir "$vk"
           ls "$vk"/mesa3d-*.7z
           7z x -o"$(cygpath -w "$vk/mesa")" "$(cygpath -w "$(ls "$vk"/mesa3d-*.7z)")" > /dev/null
-          icd="$(cygpath -w "$vk/mesa/x64/lvp_icd.x86_64.json")"
+          find "$vk/mesa" -iname '*lvp*' -o -iname '*icd*.json' | head -20
+          icd="$(cygpath -w "$(find "$vk/mesa" -ipath '*x64*' -iname 'lvp_icd*.json' | head -1)")"
+          test -n "$icd"
           echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
           echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
           loader="$vk/VulkanRT-1.4.309.0-Components/x64"
           cygpath -w "$loader" >> "$GITHUB_PATH"
-          VK_DRIVER_FILES="$icd" "$loader/vulkaninfo.exe" --summary
+          VK_LOADER_DEBUG=driver VK_DRIVER_FILES="$icd" "$loader/vulkaninfo.exe" --summary
       - name: The bundled app, end to end
         timeout-minutes: 10
         run: |
