@@ -17,10 +17,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # Serves the app's windows to Playwright clients when GPUI_PLAYWRIGHT is set.
 # Test builds only.
 playwright = ["levain/playwright"]
+# Phone features an app asks for in [tool.briochette] features; each adds
+# permissions, so they are off unless asked for.
+geolocation = ["levain/geolocation"]
+biometric = ["levain/biometric"]
 
 [dependencies]
 briochette_cpython = { path = "../briochette_cpython" }
-levain = { git = "https://github.com/Ziinc/levain", rev = "131a36daaa557c8d8c7f5a5e3c43c402f8e58800" }
+levain = { git = "https://github.com/Ziinc/levain", rev = "fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff" }
 # `tauri::generate_context!` names the crate; the version is levain's.
 tauri = { version = "2.12", default-features = false , features = [] }
 

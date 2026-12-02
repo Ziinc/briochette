@@ -8,7 +8,7 @@ publish = false
 description = "Runs a briochette app in embedded CPython, driving levain through its C ABI"
 
 [dependencies]
-levain-abi = { git = "https://github.com/Ziinc/levain", rev = "131a36daaa557c8d8c7f5a5e3c43c402f8e58800" }
+levain-abi = { git = "https://github.com/Ziinc/levain", rev = "fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff" }
 pyo3 = "0.30"
 serde_json = "1"
 

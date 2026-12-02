@@ -311,6 +311,8 @@ class QApplication(QObject):
             case "tray":
                 for tray in list(self._trays):
                     tray._on_host(event.get("event"))
+            case "back":
+                self._on_back()
             case "reply":
                 if event.get("ref") in self._awaiting:
                     self._awaiting[event["ref"]] = event
@@ -331,6 +333,20 @@ class QApplication(QObject):
             case _:
                 if root := self._roots.get(event.get("window")):
                     root._on_window(event)
+
+    def _on_back(self):
+        """Android's back button: Key_Back to the newest window that handles
+        keys, and, if it ignores it, to the ones before."""
+        from briochette.gui import QKeyEvent
+
+        for window in sorted(self._roots, reverse=True):
+            root = self._roots[window]
+            if type(root).keyPressEvent is QWidget.keyPressEvent:
+                continue
+            event = QKeyEvent(key=Qt.Key.Key_Back)
+            root.keyPressEvent(event)
+            if event.isAccepted():
+                return
 
     def _set_state(self, state):
         if state != self._state:
@@ -435,6 +451,9 @@ class QWidget(QObject):
                 if type(self).closeEvent is not QWidget.closeEvent:
                     # The window asks before closing: `closeEvent` decides.
                     self._window_call("window.prevent_close", on=True)
+                if type(self).keyPressEvent is not QWidget.keyPressEvent:
+                    # Android's back button comes to it as Key_Back.
+                    _app()._call("back.intercept", {"on": True})
             elif not visible:
                 self.close()
         elif self._hidden == visible:
@@ -535,6 +554,9 @@ class QWidget(QObject):
 
     def dropEvent(self, event):
         pass
+
+    def keyPressEvent(self, event):
+        event.ignore()
 
     def _window_call(self, name, **args):
         if self._window is not None:

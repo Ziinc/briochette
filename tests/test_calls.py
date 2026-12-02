@@ -88,6 +88,25 @@ def test_desktop_calls_are_in_levains_vocabulary(qtbot):
         assert set(call["args"]) <= KNOWN[call["call"]], call
 
 
+def test_device_calls_are_in_levains_vocabulary(qtbot):
+    from briochette import device
+
+    start = len(qtbot.host.calls)
+    device.share(text="t", url="https://example.com", title="T")
+    device.set_secret("k", "v", service="s")
+    device.secret("k")
+    device.delete_secret("k")
+    device.vibrate(10)
+    device.impact("light")
+    device.notify_haptic("error")
+    device.selection_haptic()
+    device.authenticate("r", allow_passcode=True)
+    device.location(high_accuracy=True)
+    for call in qtbot.host.calls[start:]:
+        assert call["call"] in KNOWN, call
+        assert set(call["args"]) <= KNOWN[call["call"]], call
+
+
 def test_headless_host_refuses_unknown_calls_as_levain_does(qtbot):
     unknown = next(c for c in FIXTURES if c["name"] == "unknown call")
     replies = []

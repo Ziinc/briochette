@@ -124,3 +124,46 @@ def test_patch_project_yml_appends_to_existing_post_build_scripts():
     yml = TAURI_PROJECT_YML + "    postBuildScripts:\n      - script: echo hi\n        name: Theirs\n"
     target = yaml.safe_load(build.patch_project_yml(yml))["targets"]["counter_iOS"]
     assert [s["name"] for s in target["postBuildScripts"]] == ["Theirs", "Install Python"]
+
+
+def _project(tmp_path, extra=""):
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "notes"\nversion = "0.1.0"\n\n[tool.briochette]\napp = "notes.app:main"\n' + extra
+    )
+    return tmp_path
+
+
+def test_phone_options_carry_features_and_permissions(tmp_path):
+    project = _project(
+        tmp_path,
+        'features = ["biometric", "geolocation"]\n'
+        'android-permissions = ["android.permission.RECORD_AUDIO"]\n'
+        "[tool.briochette.ios-info]\n"
+        'NSFaceIDUsageDescription = "Unlock your notes"\n'
+        'NSLocationWhenInUseUsageDescription = "Tag notes with places"\n',
+    )
+    android = build.phone_options(project, "android")
+    assert android.features == ["biometric", "geolocation"]
+    assert android.init_args == ["--android-permission", "android.permission.RECORD_AUDIO"]
+    ios = build.phone_options(project, "ios")
+    assert ios.init_args == [
+        "--ios-info", "NSFaceIDUsageDescription=Unlock your notes",
+        "--ios-info", "NSLocationWhenInUseUsageDescription=Tag notes with places",
+    ]
+
+
+def test_phone_options_default_to_none(tmp_path):
+    options = build.phone_options(_project(tmp_path), "ios")
+    assert options.features == [] and options.init_args == []
+
+
+def test_phone_features_are_checked(tmp_path):
+    with pytest.raises(ValueError, match="unknown feature `camera`"):
+        build.phone_options(_project(tmp_path, 'features = ["camera"]\n'), "android")
+    # iOS refuses to ask for Face ID or location without saying why.
+    with pytest.raises(ValueError, match="NSFaceIDUsageDescription"):
+        build.phone_options(_project(tmp_path, 'features = ["biometric"]\n'), "ios")
+    with pytest.raises(ValueError, match="NSLocationWhenInUseUsageDescription"):
+        build.phone_options(_project(tmp_path, 'features = ["geolocation"]\n'), "ios")
+    # Android needs no strings.
+    assert build.phone_options(_project(tmp_path, 'features = ["geolocation"]\n'), "android").features == ["geolocation"]

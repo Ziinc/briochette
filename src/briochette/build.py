@@ -6,6 +6,7 @@ On Android and iOS the app ships inside the host library (levain's
 platform, pinned here by SHA-256.
 """
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -83,6 +84,41 @@ def _config(project):
     if not config or "app" not in config:
         raise ValueError(f'{project}/pyproject.toml has no [tool.briochette] app = "module:function"')
     return pyproject, config
+
+
+# Host features an app may ask for (``features`` in ``[tool.briochette]``),
+# with the Info.plist string iOS needs before it asks the user.
+PHONE_FEATURES = {
+    "geolocation": "NSLocationWhenInUseUsageDescription",
+    "biometric": "NSFaceIDUsageDescription",
+}
+
+
+@dataclasses.dataclass
+class PhoneOptions:
+    features: list
+    # For ``levain-pack init``: Android permissions or iOS Info.plist strings.
+    init_args: list
+
+
+def phone_options(project, platform):
+    """The host features and per-app permissions of the app at `project`
+    for `platform` (android or ios), from ``[tool.briochette]``:
+    ``features``, ``android-permissions`` and the ``ios-info`` table."""
+    _, config = _config(project)
+    features = list(config.get("features", []))
+    for feature in features:
+        if feature not in PHONE_FEATURES:
+            raise ValueError(f"unknown feature `{feature}` (one of {', '.join(PHONE_FEATURES)})")
+    if platform == "android":
+        args = [a for p in config.get("android-permissions", []) for a in ("--android-permission", p)]
+        return PhoneOptions(features, args)
+    info = config.get("ios-info", {})
+    for feature in features:
+        key = PHONE_FEATURES[feature]
+        if key not in info:
+            raise ValueError(f"the `{feature}` feature needs [tool.briochette.ios-info] {key}: what iOS tells the user")
+    return PhoneOptions(features, [a for key, text in info.items() for a in ("--ios-info", f"{key}={text}")])
 
 
 def stage(project, dest, *, stdlib=None):
@@ -187,7 +223,8 @@ def android(project, abi, host, out, *, levain_pack="levain-pack", cache=None, r
         "PYO3_CROSS_LIB_DIR": str(lib),
         "PYO3_CROSS_PYTHON_VERSION": PYTHON,
     }
-    init = [levain_pack, "init", "android", "--project", host, "--config", config]
+    options = phone_options(project, "android")
+    init = [levain_pack, "init", "android", "--project", host, "--config", config, *options.init_args]
     if release:
         init += ["--signing-env", "BRIOCHETTE_ANDROID"]
     _run(init, env=env)
@@ -200,6 +237,8 @@ def android(project, abi, host, out, *, levain_pack="levain-pack", cache=None, r
 
     apk = out / f"{name}.apk"
     tauri = ["--apk", *([] if release else ["--debug"]), "--target", spec["tauri"]]
+    if options.features:
+        tauri += ["--features", ",".join(options.features)]
     _run([levain_pack, "build", "android", "--project", host, "--config", config, "--product", f"apk={apk}", "--", *tauri], env=env)
     return apk
 
@@ -275,12 +314,14 @@ def ios(project, kind, host, out, *, levain_pack="levain-pack", cache=None):
         "PYO3_CROSS_LIB_DIR": str(slice_lib),
         "PYO3_CROSS_PYTHON_VERSION": PYTHON,
     }
+    options = phone_options(project, "ios")
+    features = [a for f in options.features for a in ("--feature", f)]
     _run([levain_pack, "ios-crate", "--host-crate", "briochette_host", "--host-lib", "briochette_host_lib",
-          "--host-path", host, "--out", out / "ios-crate"], env=env)
+          "--host-path", host, "--out", out / "ios-crate", *features], env=env)
     project_dir = out / "ios-crate"
     write_cargo_env(project_dir, {k: env[k] for k in ("LEVAIN_APP_ARCHIVE", "PYO3_CROSS_LIB_DIR", "PYO3_CROSS_PYTHON_VERSION")})
     _run([levain_pack, "init", "ios", "--project", project_dir, "--config", config,
-          "--ldflags", f"-F{framework / spec['slice']}"], env=env)
+          "--ldflags", f"-F{framework / spec['slice']}", *options.init_args], env=env)
     apple = project_dir / "gen/apple"
     shutil.copytree(framework, apple / "Python.xcframework", symlinks=True, dirs_exist_ok=True)
     yml = apple / "project.yml"

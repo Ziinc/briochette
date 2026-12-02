@@ -81,6 +81,7 @@ class Qt:
             "Key_Return": 0x01000004,
             "Key_Enter": 0x01000005,
             "Key_Delete": 0x01000007,
+            "Key_Back": 0x01000061,
             "Key_Home": 0x01000010,
             "Key_End": 0x01000011,
             "Key_Left": 0x01000012,
