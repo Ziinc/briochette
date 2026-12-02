@@ -172,7 +172,7 @@ def test_set_text_patches_the_value_and_emits_only_text_changed(qtbot):
     window = shown(qtbot, edit)
     edit.setText("x")
     assert last_patch(qtbot, window) == [
-        {"op": "attrs", "at": [0, 0], "a": {"class": style.INPUT, "name": "value", "phx-change": edit._id, "value": "x"}}
+        {"op": "attrs", "at": [0, 0], "a": {"class": style.INPUT, "name": "value", "phx-change": edit._id, "value": "x", "data-rev": "1"}}
     ]
     assert (changed, edited) == (["x"], [])
 

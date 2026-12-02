@@ -24,7 +24,7 @@ biometric = ["levain/biometric"]
 
 [dependencies]
 briochette_cpython = { path = "../briochette_cpython" }
-levain = { git = "https://github.com/Ziinc/levain", rev = "3918b9642d103491c1ffe4e2b9312d0b4f7353db" }
+levain = { git = "https://github.com/Ziinc/levain", rev = "731eee2a9a088099c195e300a3b11916731783ae" }
 # `tauri::generate_context!` names the crate; the version is levain's.
 tauri = { version = "2.12", default-features = false , features = [] }
 

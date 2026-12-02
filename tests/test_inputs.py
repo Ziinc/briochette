@@ -196,3 +196,17 @@ def test_dialog_accepts_and_rejects(qtbot):
     dialog.open()
     dialog.reject()
     assert dialog.result() == QDialog.DialogCode.Rejected
+
+
+def test_setting_text_after_typing_bumps_the_rev_so_the_host_retakes_it(qtbot):
+    # The host keeps typed text until the app renders a different value or
+    # a new data-rev; clearing after typing renders "" again, so only the rev
+    # tells the host to drop what was typed.
+    for edit, sub, clear in [(QLineEdit(), 0, QLineEdit.clear), (QPlainTextEdit(), 0, QPlainTextEdit.clear)]:
+        shown(qtbot, edit)
+        qtbot.keyClicks(edit, "milk")
+        before = node(qtbot, edit, sub)["a"].get("data-rev")
+        clear(edit)
+        qtbot.wait(0)
+        after = node(qtbot, edit, sub)["a"]
+        assert after["value"] == "" and after.get("data-rev") not in (None, before), type(edit)
