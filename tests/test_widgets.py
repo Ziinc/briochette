@@ -46,7 +46,7 @@ def last_patch(qtbot, window):
 
 def test_hbox_is_a_flex_row(qtbot):
     window = shown(qtbot, QLabel("a"), layout=QHBoxLayout)
-    assert tree(qtbot, window)["a"]["class"] == f"size-full {style.WINDOW} flex-row"
+    assert tree(qtbot, window)["a"]["class"] == f"size-full {style.WINDOW} flex-row gap-[6px] pl-[9px] pt-[9px] pr-[9px] pb-[9px]"
 
 
 def test_spacing_and_margins_become_classes(qtbot):
@@ -78,7 +78,7 @@ def test_nested_layout_gets_a_box_of_its_own(qtbot):
     qtbot.addWidget(window)
     assert tree(qtbot, window)["c"][0] == {
         "t": "div",
-        "a": {"class": "flex-row"},
+        "a": {"class": "flex-row gap-[6px]"},
         "c": [{"t": "text", "a": {}, "c": ["a"]}],
     }
 

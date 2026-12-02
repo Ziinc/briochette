@@ -42,6 +42,10 @@ DARK = {
     "primary": "#2a82da",
 }
 
+# Qt's default layout spacing, and the margins of a window's own layout.
+SPACING = 6
+MARGIN = 9
+
 # A top-level window's own classes.
 WINDOW = "bg-window text-text text-sm"
 
@@ -57,7 +61,8 @@ CLASSES = {
 }
 
 # Parts of widgets that are not their own node.
-INPUT = "px-2 py-1 rounded border border-mid bg-base text-text"
+# gpui-kit's input draws its own frame; this only fills its box.
+INPUT = "w-full"
 PROGRESS_CHUNK = "h-full bg-highlight"
 ROW = "px-2 py-1"
 ROW_SELECTED = "px-2 py-1 bg-highlight text-highlighted-text"

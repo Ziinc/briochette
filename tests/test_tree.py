@@ -23,7 +23,7 @@ def test_counter_tree(qtbot):
     qtbot.addWidget(window)
     assert qtbot.host.tree(window.winId()) == {
         "t": "div",
-        "a": {"class": f"size-full {style.WINDOW} flex-col"},
+        "a": {"class": f"size-full {style.WINDOW} flex-col gap-[6px] pl-[9px] pt-[9px] pr-[9px] pb-[9px]"},
         "c": [
             {"t": "text", "a": {}, "c": ["Count: 0"]},
             {

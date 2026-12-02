@@ -654,8 +654,13 @@ class QLayout(QObject):
         self._owner_attrs_changed()
 
     def addWidget(self, widget, stretch=0, alignment=None):
-        widget._item_class = "flex-1" if stretch else None
+        widget._item_class = "flex-1" if stretch or self._expands(widget) else None
         self._add(widget)
+
+    def _expands(self, widget):
+        """Whether `widget` takes the spare room along this layout, as Qt's
+        Expanding size policy does: text fields and bars across a row."""
+        return self._direction.startswith("flex-row") and getattr(widget, "_expanding", False)
 
     def addLayout(self, layout, stretch=0):
         box = QWidget()
@@ -689,10 +694,15 @@ class QLayout(QObject):
 
     def _classes(self):
         classes = [self._direction]
-        if self._spacing is not None:
-            classes.append(f"gap-[{self._spacing}px]")
-        if self._margins is not None:
-            classes += [f"{side}-[{n}px]" for side, n in zip(("pl", "pt", "pr", "pb"), self._margins)]
+        spacing = style.SPACING if self._spacing is None else self._spacing
+        if spacing:
+            classes.append(f"gap-[{spacing}px]")
+        margins = self._margins
+        if margins is None and self._owner is not None and self._owner.isWindow():
+            # As Qt's style gives a window's layout.
+            margins = (style.MARGIN,) * 4
+        if margins is not None:
+            classes += [f"{side}-[{n}px]" for side, n in zip(("pl", "pt", "pr", "pb"), margins)]
         return classes
 
     def _owner_attrs_changed(self):
@@ -755,6 +765,7 @@ class QFormLayout(QVBoxLayout):
         row = QWidget()
         line = QHBoxLayout(row)
         line.setSpacing(8)
+        line._direction = "flex-row items-center"
         label = label if isinstance(label, QWidget) else QLabel(str(label))
         line.addWidget(label)
         label._item_class = "w-24 shrink-0"
@@ -890,6 +901,8 @@ class QPushButton(_Text):
 
 class QLineEdit(QWidget):
     """A one-line text input: a form, so Enter submits, around the input."""
+
+    _expanding = True
 
     _tag = "form"
     textChanged = pyqtSignal(str)
@@ -1050,6 +1063,7 @@ class QCheckBox(QWidget):
 
 
 class QProgressBar(QWidget):
+    _expanding = True
     valueChanged = pyqtSignal(int)
 
     def __init__(self, parent=None):
@@ -1963,6 +1977,8 @@ class QListWidget(QListView):
 
 class QPlainTextEdit(QWidget):
     """Multi-line text."""
+
+    _expanding = True
 
     textChanged = pyqtSignal()
 

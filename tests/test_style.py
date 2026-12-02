@@ -41,7 +41,7 @@ def test_widgets_draw_with_palette_tokens(qtbot):
     button_node, line_node, bar_node, _ = tree["c"]
     assert {"bg-button", "border", "border-mid", "rounded"} <= classes(button_node)
     assert {"hover:bg-light", "disabled:opacity-50"} <= classes(button_node)
-    assert {"bg-base", "border", "border-mid"} <= classes(line_node["c"][0])
+    assert line_node["c"][0]["a"]["class"] == style.INPUT  # gpui-kit draws the frame
     assert {"bg-base", "border-mid"} <= classes(bar_node)
     assert "bg-highlight" in classes(bar_node["c"][0])
 

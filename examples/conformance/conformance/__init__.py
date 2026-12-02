@@ -32,6 +32,9 @@ def main():
     from briochette import compat
 
     compat.install()
-    from conformance import launcher
+    import importlib
+    import os
 
-    launcher.main()
+    # One program alone, for screenshots and end-to-end tests.
+    name = os.environ.get("CONFORMANCE_PROGRAM", "launcher")
+    importlib.import_module(f"conformance.{name}").main()
