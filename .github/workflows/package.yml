@@ -86,11 +86,12 @@ jobs:
           find "$vk/mesa" -iname '*lvp*' -o -iname '*icd*.json' | head -20
           icd="$(cygpath -w "$(find "$vk/mesa" -ipath '*x64*' -iname 'lvp_icd*.json' | head -1)")"
           test -n "$icd"
-          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
-          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          # The runner is elevated, and an elevated loader ignores
+          # VK_DRIVER_FILES: register the driver where it looks instead.
+          MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' /v "$icd" /t REG_DWORD /d 0 /f
           loader="$vk/VulkanRT-1.4.309.0-Components/x64"
           cygpath -w "$loader" >> "$GITHUB_PATH"
-          VK_LOADER_DEBUG=driver VK_DRIVER_FILES="$icd" "$loader/vulkaninfo.exe" --summary
+          VK_LOADER_DEBUG=driver "$loader/vulkaninfo.exe" --summary
       - name: The bundled app, end to end
         timeout-minutes: 10
         run: |
