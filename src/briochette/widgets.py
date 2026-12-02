@@ -957,6 +957,9 @@ class QLineEdit(QWidget):
         self._placeholder = ""
         self._echo = QLineEdit.EchoMode.Normal
         self._read_only = False
+        # Bumped whenever the app sets the text, so the host retakes it even
+        # when it is what the app rendered before (clearing after a submit).
+        self._rev = 0
         _widgets[self._id] = self
 
     def setEchoMode(self, mode):
@@ -979,6 +982,7 @@ class QLineEdit(QWidget):
     def setText(self, text):
         if text != self._text:
             self._text = text
+            self._rev += 1
             self._attrs_changed()
             self.textChanged.emit(text)
 
@@ -1000,6 +1004,8 @@ class QLineEdit(QWidget):
 
     def _input_attrs(self):
         attrs = {"class": style.INPUT, "name": "value", "phx-change": self._id, "value": self._text}
+        if self._rev:
+            attrs["data-rev"] = str(self._rev)
         if self._placeholder:
             attrs["placeholder"] = self._placeholder
         if self._accessible_name:
@@ -2025,6 +2031,7 @@ class QPlainTextEdit(QWidget):
         self._text = text
         self._placeholder = ""
         self._read_only = False
+        self._rev = 0  # as QLineEdit's
         _widgets[self._id] = self
 
     def toPlainText(self):
@@ -2033,6 +2040,7 @@ class QPlainTextEdit(QWidget):
     def setPlainText(self, text):
         if text != self._text:
             self._text = text
+            self._rev += 1
             self._attrs_changed()
             self.textChanged.emit()
 
@@ -2058,6 +2066,8 @@ class QPlainTextEdit(QWidget):
 
     def _area_attrs(self):
         attrs = {"class": style.INPUT + " flex-1", "name": "value", "phx-change": self._id, "value": self._text}
+        if self._rev:
+            attrs["data-rev"] = str(self._rev)
         if self._placeholder:
             attrs["placeholder"] = self._placeholder
         if self._accessible_name:
