@@ -28,6 +28,7 @@ __all__ = [
     "QVBoxLayout",
     "QHBoxLayout",
     "QGridLayout",
+    "QFormLayout",
     "QLabel",
     "QPushButton",
     "QLineEdit",
@@ -707,13 +708,21 @@ class QLayout(QObject):
     def _path_of(self, widget):
         return [self._items.index(widget)] if widget in self._items else None
 
-    def _add(self, widget):
-        self._items.append(widget)
+    def insertWidget(self, index, widget, stretch=0, alignment=None):
+        widget._item_class = "flex-1" if stretch else None
+        self._add(widget, index)
+
+    def insertLayout(self, index, layout, stretch=0):
+        box = QWidget()
+        box.setLayout(layout)
+        self.insertWidget(index, box, stretch)
+
+    def _add(self, widget, index=None):
+        index = len(self._items) if index is None or not 0 <= index <= len(self._items) else index
+        self._items.insert(index, widget)
         if self._owner is not None:
             widget._parent = self._owner
-            self._owner._emit(
-                {"op": "splice", "start": len(self._items) - 1, "delete": 0, "c": [widget._node()]}
-            )
+            self._owner._emit({"op": "splice", "start": index, "delete": 0, "c": [widget._node()]})
 
 
 class _LayoutItem:
@@ -734,6 +743,29 @@ class QVBoxLayout(QBoxLayout):
 
 class QHBoxLayout(QBoxLayout):
     _direction = "flex-row"
+
+
+class QFormLayout(QVBoxLayout):
+    """Rows of a label and a field."""
+
+    def addRow(self, label, field=None):
+        if field is None:
+            self.addWidget(label if isinstance(label, QWidget) else QLabel(str(label)))
+            return
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setSpacing(8)
+        label = label if isinstance(label, QWidget) else QLabel(str(label))
+        line.addWidget(label)
+        label._item_class = "w-24 shrink-0"
+        if isinstance(field, QLayout):
+            line.addLayout(field, 1)
+        else:
+            line.addWidget(field, 1)
+        self.addWidget(row)
+
+    def rowCount(self):
+        return self.count()
 
 
 class QGridLayout(QLayout):

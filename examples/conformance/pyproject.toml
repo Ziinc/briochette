@@ -1,0 +1,24 @@
+[project]
+name = "conformance"
+version = "0.1.0"
+description = "Nine ordinary PyQt6 programs that run unchanged on briochette"
+requires-python = ">=3.13"
+dependencies = ["briochette"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv.sources]
+briochette = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.briochette]
+app = "conformance:main"
+identifier = "com.example.conformance"
+window = { title = "Conformance", width = 480, height = 420 }
