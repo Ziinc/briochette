@@ -2,6 +2,7 @@
 
 import pytest
 
+from briochette import style
 from briochette.core import Qt
 from briochette.widgets import QWidget, QVBoxLayout, QLabel, QPushButton
 
@@ -22,12 +23,12 @@ def test_counter_tree(qtbot):
     qtbot.addWidget(window)
     assert qtbot.host.tree(window.winId()) == {
         "t": "div",
-        "a": {"class": "size-full flex-col"},
+        "a": {"class": f"size-full {style.WINDOW} flex-col"},
         "c": [
             {"t": "text", "a": {}, "c": ["Count: 0"]},
             {
                 "t": "button",
-                "a": {"aria-label": "Increment", "phx-click": window.button._id},
+                "a": {"aria-label": "Increment", "class": style.CLASSES["QPushButton"], "phx-click": window.button._id},
                 "c": ["+"],
             },
         ],
@@ -53,7 +54,7 @@ def test_setters_in_one_step_go_out_as_one_frame(qtbot):
     assert qtbot.host.frames(window.winId())[-1] == {
         "patch": [
             {"op": "replace", "at": [0, 0], "node": "a"},
-            {"op": "attrs", "at": [1], "a": {"aria-label": "Add", "phx-click": window.button._id}},
+            {"op": "attrs", "at": [1], "a": {"aria-label": "Add", "class": style.CLASSES["QPushButton"], "phx-click": window.button._id}},
         ]
     }
 

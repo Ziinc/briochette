@@ -8,7 +8,7 @@ import queue
 import threading
 import weakref
 
-from briochette import _native
+from briochette import _native, style
 from briochette.core import (
     QMimeData,
     QModelIndex,
@@ -78,6 +78,8 @@ class QApplication(QObject):
         self._loop = asyncio.new_event_loop()
         self._code = 0
         self._state = Qt.ApplicationState.ApplicationActive
+        self._appearance = "light"
+        self._palette = None
         self._trays = weakref.WeakSet()
         # Host events arrive on another thread; the loop drains them in order.
         self._inbox = queue.SimpleQueue()
@@ -115,6 +117,16 @@ class QApplication(QObject):
     def applicationState(self):
         return self._state
 
+    def setPalette(self, palette):
+        """Replaces the default palette with `palette`, a dict of the
+        tokens in ``briochette.style.LIGHT``; None restores the default."""
+        self._palette = dict(palette) if palette is not None else None
+        for window in list(self._roots):
+            self._mark_stale(window)
+
+    def palette(self):
+        return dict(self._palette or style.palette(self._appearance))
+
     @staticmethod
     def clipboard():
         app = _app()
@@ -143,7 +155,7 @@ class QApplication(QObject):
             self._call("menu.set", {"menus": menus})
 
     def _frame(self, window):
-        frame = {"root": self._roots[window]._node()}
+        frame = {"root": self._roots[window]._node(), "theme": self.palette()}
         if keymap := self._keymap(window):
             frame["keymap"] = keymap
         if lists := self._list_rows(window):
@@ -276,6 +288,11 @@ class QApplication(QObject):
                     action.trigger()
             case "window":
                 self._on_window(event)
+            case "appearance":
+                if event.get("appearance") in ("light", "dark") and event["appearance"] != self._appearance:
+                    self._appearance = event["appearance"]
+                    for window in list(self._roots):
+                        self._mark_stale(window)
             case "tray":
                 for tray in list(self._trays):
                     tray._on_host(event.get("event"))
@@ -537,7 +554,8 @@ class QWidget(QObject):
     # Rendering
 
     def _classes(self):
-        classes = ["size-full"] if self.isWindow() else []
+        classes = ["size-full", *style.WINDOW.split()] if self.isWindow() else []
+        classes += style.classes_for(self)
         if self._item_class:
             classes.append(self._item_class)
         if self._layout:
@@ -864,7 +882,7 @@ class QLineEdit(QWidget):
         return attrs
 
     def _input_attrs(self):
-        attrs = {"name": "value", "phx-change": self._id, "value": self._text}
+        attrs = {"class": style.INPUT, "name": "value", "phx-change": self._id, "value": self._text}
         if self._placeholder:
             attrs["placeholder"] = self._placeholder
         if self._accessible_name:
@@ -1001,14 +1019,14 @@ class QProgressBar(QWidget):
             "aria-valuemax": str(self._max),
             "aria-valuemin": str(self._min),
             "aria-valuenow": str(self._value),
-            "class": " ".join(self._classes() + ["h-2 w-full rounded-full bg-muted overflow-hidden"]),
+            "class": " ".join(self._classes()),
             "role": "progressbar",
         }
 
     def _children(self):
         span = self._max - self._min
         percent = 100 * (self._value - self._min) / span if span else 0
-        return [{"t": "div", "a": {"class": f"h-full bg-primary w-[{percent:g}%]"}, "c": []}]
+        return [{"t": "div", "a": {"class": f"{style.PROGRESS_CHUNK} w-[{percent:g}%]"}, "c": []}]
 
 
 class QMenuBar(QWidget):
@@ -1140,7 +1158,7 @@ class QListView(QWidget):
     def _row(self, row):
         selected = row == self._current
         attrs = {
-            "class": "px-2 py-1 bg-muted" if selected else "px-2 py-1",
+            "class": style.ROW_SELECTED if selected else style.ROW,
             "phx-click": self._id,
             "phx-value-row": str(row),
             "role": "option",
