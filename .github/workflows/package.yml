@@ -22,7 +22,7 @@ jobs:
           - os: ubuntu-24.04
             bundles: appimage,deb
           - os: macos-15
-            bundles: dmg
+            bundles: app,dmg
           - os: windows-2025
             bundles: nsis
     runs-on: ${{ matrix.os }}
