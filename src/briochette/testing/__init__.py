@@ -47,6 +47,10 @@ class HeadlessHost:
         self.clipboard = ""
         self._answers = {}
         self._errors = {}
+        # The component sets this host was built with (set name -> manifest
+        # hash), or None to accept any; and every check asked.
+        self.components = None
+        self.checked = []
         self.secrets = {}
         # What `app.paths` reports.
         self.paths = {
@@ -144,6 +148,12 @@ class HeadlessHost:
             reply["error"] = error
         if self._handler:
             self._handler(json.dumps(reply))
+
+    def check_components(self, sets):
+        self.checked.append(dict(sets))
+        if self.components is None:
+            return True
+        return all(self.components.get(name, digest) == digest for name, digest in sets.items())
 
     def set_event_handler(self, handler):
         self._handler = handler

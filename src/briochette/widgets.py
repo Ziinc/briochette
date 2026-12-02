@@ -90,6 +90,8 @@ class QApplication(QObject):
         self._code = 0
         self._state = Qt.ApplicationState.ApplicationActive
         self._appearance = "light"
+        # Component sets the host has confirmed it was built with.
+        self._checked_sets = {}
         self._palette = None
         self._trays = weakref.WeakSet()
         # Host events arrive on another thread; the loop drains them in order.
@@ -124,6 +126,18 @@ class QApplication(QObject):
         if not self._loop.is_running():
             self._loop.run_until_complete(asyncio.sleep(seconds))
         self.flush()
+
+    def _check_set(self, name, digest):
+        """Refuses a component set the host has another version of."""
+        if self._checked_sets.get(name) == digest:
+            return
+        check = getattr(self._host, "check_components", None)
+        if check is not None and not check({name: digest}):
+            raise RuntimeError(
+                f"the host's `{name}` components differ from the ones briochette was generated "
+                f"against ({digest}): regenerate them from `briochette_host --manifest {name}`"
+            )
+        self._checked_sets[name] = digest
 
     def applicationState(self):
         return self._state

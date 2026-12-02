@@ -22,7 +22,34 @@ def main(argv=None):
     build.add_argument("--host", type=Path, help="phones: briochette's host crate (host/briochette_host)")
     build.add_argument("--out", type=Path, default=Path("dist"))
     build.add_argument("--levain-pack", default="levain-pack")
+    generate = commands.add_parser("components", help="generate widgets and stubs for a native component set")
+    source = generate.add_mutually_exclusive_group(required=True)
+    source.add_argument("--manifest", type=Path, help="a manifest, as `briochette_host --manifest <set>` prints it")
+    source.add_argument("--host-binary", type=Path, help="a host to ask for the set's manifest")
+    generate.add_argument("--set", default="gpui-kit", help="with --host-binary: the set")
+    generate.add_argument("--out", type=Path, required=True, help="where the module and its .pyi go")
     args = parser.parse_args(argv)
+
+    if args.command == "components":
+        import json
+        import subprocess
+
+        from briochette import components
+
+        if args.manifest:
+            text = args.manifest.read_text()
+        else:
+            text = subprocess.run([str(args.host_binary), "--manifest", args.set], check=True,
+                                  capture_output=True, text=True).stdout
+        manifest = json.loads(text)
+        module, stub = components.generate(manifest)
+        name = components.module_name(manifest["set"])
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / f"{name}.py").write_text(module)
+        (args.out / f"{name}.pyi").write_text(stub)
+        (args.out / f"{manifest['set']}.json").write_text(text)
+        print(f"generated {args.out / name}.py and .pyi for {manifest['set']} ({manifest['hash']})")
+        return 0
 
     from briochette import build as builder
 

@@ -36,11 +36,30 @@ app.exec()
 | `briochette.widgets` | Widgets, layouts, `QMainWindow`, `QDialog`, `QMessageBox`, `QFileDialog`, `QSystemTrayIcon` |
 | `briochette.device` | What Qt has no API for: share sheet, secrets, haptics, biometrics, location |
 | `briochette.style` | The default look: Fusion-like light and dark palettes; `QApplication.setPalette` takes your own |
+| `briochette.components` | Widgets for levain's native component sets, generated from their manifests |
 | `briochette.compat` | `install()` makes `PyQt6.*` and `PySide6.*` imports resolve to briochette |
 
 Existing PyQt6 programs run unchanged after `briochette.compat.install()`;
 `examples/conformance` holds nine of them (the 7GUIs tasks, a todo list, a
 `QThread` worker, a text tool and a login dialog).
+
+## Native components
+
+levain's native component sets (gpui-kit) are widgets too, generated with
+`.pyi` stubs from the manifest the host prints:
+
+```python
+from briochette.components.gpui_kit import KitTag
+
+tag = KitTag("Beta")
+tag.setVariant("success")   # checked against the manifest's values
+```
+
+The first use of a set asks the host whether it was built with the same
+set; a host with another version is refused. After a levain update,
+regenerate with `briochette components --host-binary <host> --out
+src/briochette/components`. `examples/styleguide` shows every component
+and variant.
 
 ## Testing
 
