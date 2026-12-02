@@ -11,7 +11,7 @@ on:
 env:
   CARGO_TERM_COLOR: always
   NDK_VERSION: 27.2.12479018
-  LEVAIN_REV: fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff
+  LEVAIN_REV: 0f155a35becb69663b04156304c3f0466a65b17e
 
 jobs:
   android:

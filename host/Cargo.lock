@@ -4987,7 +4987,7 @@ checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 [[package]]
 name = "levain"
 version = "0.1.0"
-source = "git+https://github.com/Ziinc/levain?rev=fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff#fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff"
+source = "git+https://github.com/Ziinc/levain?rev=0f155a35becb69663b04156304c3f0466a65b17e#0f155a35becb69663b04156304c3f0466a65b17e"
 dependencies = [
  "android_logger",
  "ashpd",
@@ -5026,12 +5026,12 @@ dependencies = [
 [[package]]
 name = "levain-abi"
 version = "0.1.0"
-source = "git+https://github.com/Ziinc/levain?rev=fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff#fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff"
+source = "git+https://github.com/Ziinc/levain?rev=0f155a35becb69663b04156304c3f0466a65b17e#0f155a35becb69663b04156304c3f0466a65b17e"
 
 [[package]]
 name = "levain-build"
 version = "0.1.0"
-source = "git+https://github.com/Ziinc/levain?rev=fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff#fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff"
+source = "git+https://github.com/Ziinc/levain?rev=0f155a35becb69663b04156304c3f0466a65b17e#0f155a35becb69663b04156304c3f0466a65b17e"
 dependencies = [
  "tauri-build",
 ]
@@ -5039,7 +5039,7 @@ dependencies = [
 [[package]]
 name = "levain-device"
 version = "0.1.0"
-source = "git+https://github.com/Ziinc/levain?rev=fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff#fbd5dcd2f8d6b72dad06514bef217d88e7a5e6ff"
+source = "git+https://github.com/Ziinc/levain?rev=0f155a35becb69663b04156304c3f0466a65b17e#0f155a35becb69663b04156304c3f0466a65b17e"
 dependencies = [
  "serde",
  "serde_json",
