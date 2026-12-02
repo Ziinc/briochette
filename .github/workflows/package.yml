@@ -69,6 +69,26 @@ jobs:
             --host-binary "$exe" --bundles "${{ matrix.bundles }}" --out dist/counter
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
+      # Hosted Windows runners have no GPU and no Vulkan: Mesa's software
+      # Vulkan driver (lavapipe) and the Khronos loader let GPUI draw there.
+      - name: Software Vulkan
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vk="$RUNNER_TEMP/vulkan"
+          mkdir -p "$vk"
+          curl -sSfL -o "$vk/rt.zip" https://sdk.lunarg.com/sdk/download/1.4.309.0/windows/VulkanRT-1.4.309.0-Components.zip
+          unzip -q "$vk/rt.zip" -d "$vk"
+          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --dir "$vk"
+          ls "$vk"/mesa3d-*.7z
+          7z x -o"$(cygpath -w "$vk/mesa")" "$(cygpath -w "$(ls "$vk"/mesa3d-*.7z)")" > /dev/null
+          icd="$(cygpath -w "$vk/mesa/x64/lvp_icd.x86_64.json")"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          loader="$vk/VulkanRT-1.4.309.0-Components/x64"
+          cygpath -w "$loader" >> "$GITHUB_PATH"
+          VK_DRIVER_FILES="$icd" "$loader/vulkaninfo.exe" --summary
       - name: The bundled app, end to end
         timeout-minutes: 10
         run: |
@@ -82,10 +102,8 @@ jobs:
             Windows)
               setup="$(ls dist/counter/bundle/nsis/*-setup.exe)"
               MSYS_NO_PATHCONV=1 "$setup" /S  # else Git Bash turns /S into a path and the installer waits on its UI
-              # No GPU, Vulkan or modern GL on hosted Windows runners, so GPUI
-              # cannot draw there: check what the installer laid down instead.
-              app="$LOCALAPPDATA/counter"
-              ls "$app/counter_app.exe" "$app/python313.dll" "$app/app/app.json" "$app/app/python/Lib/os.py" ;;
+              export BRIOCHETTE_LAUNCH="$LOCALAPPDATA/counter/counter_app.exe"
+              uv run pytest examples/counter/e2e -v ;;
           esac
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
