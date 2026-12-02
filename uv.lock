@@ -5,8 +5,10 @@ requires-python = ">=3.13"
 [manifest]
 members = [
     "briochette",
+    "conformance",
     "counter",
     "gallery",
+    "styleguide",
     "todo",
 ]
 
@@ -17,12 +19,14 @@ source = { editable = "." }
 
 [package.dev-dependencies]
 dev = [
+    { name = "conformance" },
     { name = "counter" },
     { name = "gallery" },
     { name = "hypothesis" },
     { name = "playwright" },
     { name = "pytest" },
     { name = "pyyaml" },
+    { name = "styleguide" },
     { name = "todo" },
 ]
 
@@ -30,12 +34,14 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "conformance", editable = "examples/conformance" },
     { name = "counter", editable = "examples/counter" },
     { name = "gallery", editable = "examples/gallery" },
     { name = "hypothesis", specifier = ">=6" },
     { name = "playwright", specifier = ">=1.58,<1.65" },
     { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
+    { name = "styleguide", editable = "examples/styleguide" },
     { name = "todo", editable = "examples/todo" },
 ]
 
@@ -47,6 +53,25 @@ sdist = { url = "https://files.pythonhosted.org/packages/d8/53/6f443c9a4a8358a93
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
 ]
+
+[[package]]
+name = "conformance"
+version = "0.1.0"
+source = { editable = "examples/conformance" }
+dependencies = [
+    { name = "briochette" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "briochette", editable = "." }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "counter"
@@ -347,6 +372,25 @@ sdist = { url = "https://files.pythonhosted.org/packages/e8/c4/ba2f8066cceb6f233
 wheels = [
     { url = "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl", hash = "sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0", size = 29575, upload-time = "2021-05-16T22:03:41.177Z" },
 ]
+
+[[package]]
+name = "styleguide"
+version = "0.1.0"
+source = { editable = "examples/styleguide" }
+dependencies = [
+    { name = "briochette" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "briochette", editable = "." }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "todo"

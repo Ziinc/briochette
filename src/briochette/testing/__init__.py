@@ -46,6 +46,12 @@ class HeadlessHost:
         self.menus = []
         self.clipboard = ""
         self._answers = {}
+        self._errors = {}
+        # The component sets this host was built with (set name -> manifest
+        # hash), or None to accept any; and every check asked.
+        self.components = None
+        self.checked = []
+        self.secrets = {}
         # What `app.paths` reports.
         self.paths = {
             "data": "/data/app",
@@ -60,6 +66,10 @@ class HeadlessHost:
             "temp": "/tmp",
             "resources": "/app/resources",
         }
+
+    def answer_error(self, call, error):
+        """Fails the next `call` with `error`, as the host would."""
+        self._errors.setdefault(call, []).append(error)
 
     def answer(self, call, result):
         """Answers the next `call` (such as ``dialog.confirm``) with `result`,
@@ -87,7 +97,27 @@ class HeadlessHost:
     def call(self, message):
         self.calls.append(message)
         name, args, result, error = message["call"], message.get("args", {}), None, None
+        if self._errors.get(name):
+            error = self._errors[name].pop(0)
+            name = None
         match name:
+            case None:
+                pass
+            case "secret.get":
+                result = self.secrets.get((args.get("service"), args["key"]))
+            case "secret.set":
+                self.secrets[(args.get("service"), args["key"])] = args["value"]
+            case "secret.delete":
+                self.secrets.pop((args.get("service"), args["key"]), None)
+            case "biometric.authenticate" | "location.current" | "biometric.status":
+                defaults = {
+                    "biometric.authenticate": True,
+                    "biometric.status": {"available": True, "kind": "face", "error": None},
+                    "location.current": {"latitude": 0.0, "longitude": 0.0, "accuracy": 10.0, "altitude": None,
+                                         "speed": None, "heading": None, "timestamp": 0},
+                }
+                answers = self._answers.get(name)
+                result = answers.pop(0) if answers else defaults[name]
             case "clipboard.write":
                 self.clipboard = args["text"]
             case "clipboard.read":
@@ -104,7 +134,7 @@ class HeadlessHost:
             case "dialog.confirm" | "dialog.message" | "dialog.open" | "dialog.save":
                 answers = self._answers.get(name) or [True if name == "dialog.confirm" else None]
                 result = answers.pop(0)
-            case _ if name.startswith(("window.", "notification.", "tray.", "menu.", "shortcut.")) or name in (
+            case _ if name.startswith(("window.", "notification.", "tray.", "menu.", "shortcut.", "haptics.", "share.", "back.", "device.")) or name in (
                 "app.exit",
                 "app.open_url",
                 "app.restart",
@@ -113,10 +143,17 @@ class HeadlessHost:
             case _:
                 error = f"{name}: no platform call `{name}`"
         reply = {"type": "reply", "ref": message["ref"], "result": result}
+        name = message["call"]
         if error:
             reply["error"] = error
         if self._handler:
             self._handler(json.dumps(reply))
+
+    def check_components(self, sets):
+        self.checked.append(dict(sets))
+        if self.components is None:
+            return True
+        return all(self.components.get(name, digest) == digest for name, digest in sets.items())
 
     def set_event_handler(self, handler):
         self._handler = handler

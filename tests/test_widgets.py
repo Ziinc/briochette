@@ -2,6 +2,7 @@
 
 import pytest
 
+from briochette import style
 from briochette.core import Qt
 from briochette.widgets import (
     QCheckBox,
@@ -45,7 +46,7 @@ def last_patch(qtbot, window):
 
 def test_hbox_is_a_flex_row(qtbot):
     window = shown(qtbot, QLabel("a"), layout=QHBoxLayout)
-    assert tree(qtbot, window)["a"]["class"] == "size-full flex-row"
+    assert tree(qtbot, window)["a"]["class"] == f"size-full {style.WINDOW} flex-row gap-[6px] pl-[9px] pt-[9px] pr-[9px] pb-[9px]"
 
 
 def test_spacing_and_margins_become_classes(qtbot):
@@ -53,7 +54,7 @@ def test_spacing_and_margins_become_classes(qtbot):
     window.layout().setSpacing(6)
     window.layout().setContentsMargins(1, 2, 3, 4)
     assert tree(qtbot, window)["a"]["class"] == (
-        "size-full flex-col gap-[6px] pl-[1px] pt-[2px] pr-[3px] pb-[4px]"
+        f"size-full {style.WINDOW} flex-col gap-[6px] pl-[1px] pt-[2px] pr-[3px] pb-[4px]"
     )
 
 
@@ -77,7 +78,7 @@ def test_nested_layout_gets_a_box_of_its_own(qtbot):
     qtbot.addWidget(window)
     assert tree(qtbot, window)["c"][0] == {
         "t": "div",
-        "a": {"class": "flex-row"},
+        "a": {"class": "flex-row gap-[6px]"},
         "c": [{"t": "text", "a": {}, "c": ["a"]}],
     }
 
@@ -147,7 +148,7 @@ def test_line_edit_node(qtbot):
         "c": [
             {
                 "t": "input",
-                "a": {"name": "value", "phx-change": edit._id, "placeholder": "Title", "value": "hi"},
+                "a": {"class": style.INPUT, "name": "value", "phx-change": edit._id, "placeholder": "Title", "value": "hi"},
                 "c": [],
             }
         ],
@@ -171,7 +172,7 @@ def test_set_text_patches_the_value_and_emits_only_text_changed(qtbot):
     window = shown(qtbot, edit)
     edit.setText("x")
     assert last_patch(qtbot, window) == [
-        {"op": "attrs", "at": [0, 0], "a": {"name": "value", "phx-change": edit._id, "value": "x"}}
+        {"op": "attrs", "at": [0, 0], "a": {"class": style.INPUT, "name": "value", "phx-change": edit._id, "value": "x", "data-rev": "1"}}
     ]
     assert (changed, edited) == (["x"], [])
 
@@ -232,10 +233,10 @@ def test_progress_bar(qtbot):
             "aria-valuemax": "200",
             "aria-valuemin": "0",
             "aria-valuenow": "50",
-            "class": "h-2 w-full rounded-full bg-muted overflow-hidden",
+            "class": style.CLASSES["QProgressBar"],
             "role": "progressbar",
         },
-        "c": [{"t": "div", "a": {"class": "h-full bg-primary w-[25%]"}, "c": []}],
+        "c": [{"t": "div", "a": {"class": f"{style.PROGRESS_CHUNK} w-[25%]"}, "c": []}],
     }
     got = []
     bar.valueChanged.connect(got.append)

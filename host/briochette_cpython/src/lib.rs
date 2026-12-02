@@ -225,6 +225,16 @@ mod _briochette {
         }
     }
 
+    /// Whether the host was built with these component sets: a JSON object
+    /// of set name to manifest hash. False shows why in window 0.
+    #[pyfunction]
+    fn check_components(sets: &str) -> bool {
+        match HOST.get() {
+            Some(api) => (api.check_components)(api.ctx, sets.as_ptr(), sets.len()),
+            None => true,
+        }
+    }
+
     /// Calls `handler` with each host event's JSON, on a thread of its own.
     #[pyfunction]
     fn set_event_handler(handler: Py<PyAny>) -> PyResult<()> {

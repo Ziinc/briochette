@@ -1,0 +1,122 @@
+name: Package
+
+# M4: `briochette build --target desktop` bundles an app with a host that is
+# already built and python-build-standalone from uv; nothing compiles at
+# bundle time. Each OS bundles the counter, then drives the bundled app with
+# playwright-python.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  LEVAIN_REV: 731eee2a9a088099c195e300a3b11916731783ae
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bundles: appimage,deb
+          - os: macos-15
+            bundles: app,dmg
+          - os: windows-2025
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host
+          key: package
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: runner.os == 'Linux'
+        name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev \
+            libssl-dev libxkbcommon-dev libxkbcommon-x11-dev libvulkan-dev mesa-vulkan-drivers \
+            libwayland-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev libgbm-dev \
+            libegl-dev libxrandr-dev clang xvfb libfuse2 file
+      - name: python-build-standalone, which the host links and the app ships
+        run: |
+          uv python install --managed-python 3.13
+          echo "PYO3_PYTHON=$(uv python find --managed-python --system 3.13)" >> "$GITHUB_ENV"
+      # The release workflow builds this once and ships it in the wheel; here
+      # it is built with the playwright feature to drive the bundled app.
+      - run: cargo build -p briochette_host --features playwright
+        working-directory: host
+      - run: cargo install --git https://github.com/Ziinc/levain --rev "$LEVAIN_REV" levain-pack --locked
+      - name: Bundle the counter
+        run: |
+          exe=host/target/debug/briochette_host
+          [ "$RUNNER_OS" = Windows ] && exe="$exe.exe"
+          uv run briochette build --target desktop --project examples/counter \
+            --host-binary "$exe" --bundles "${{ matrix.bundles }}" --out dist/counter
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+      # Hosted Windows runners have no GPU and no Vulkan: Mesa's software
+      # Vulkan driver (lavapipe) and the Khronos loader let GPUI draw there.
+      - name: Software Vulkan
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vk="$RUNNER_TEMP/vulkan"
+          mkdir -p "$vk"
+          curl -sSfL -o "$vk/rt.zip" https://sdk.lunarg.com/sdk/download/1.4.309.0/windows/VulkanRT-1.4.309.0-Components.zip
+          unzip -q "$vk/rt.zip" -d "$vk"
+          gh release download 26.3.1 --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --dir "$vk"
+          ls "$vk"/mesa3d-*.7z
+          7z x -o"$(cygpath -w "$vk/mesa")" "$(cygpath -w "$(ls "$vk"/mesa3d-*.7z)")" > /dev/null
+          find "$vk/mesa" -iname '*lvp*' -o -iname '*icd*.json' | head -20
+          icd="$(cygpath -w "$(find "$vk/mesa" -ipath '*x64*' -iname 'lvp_icd*.json' | head -1)")"
+          test -n "$icd"
+          # The runner is elevated, and an elevated loader ignores
+          # VK_DRIVER_FILES: register the driver where it looks instead.
+          MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' /v "$icd" /t REG_DWORD /d 0 /f
+          loader="$vk/VulkanRT-1.4.309.0-Components/x64"
+          cygpath -w "$loader" >> "$GITHUB_PATH"
+          VK_LOADER_DEBUG=driver "$loader/vulkaninfo.exe" --summary
+      - name: The bundled app, end to end
+        timeout-minutes: 10
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              export BRIOCHETTE_LAUNCH="$(ls "$PWD"/dist/counter/bundle/appimage/*.AppImage)"
+              xvfb-run -a uv run pytest examples/counter/e2e ;;
+            macOS)
+              export BRIOCHETTE_LAUNCH="$PWD/dist/counter/target/release/bundle/macos/counter.app/Contents/MacOS/counter_app"
+              uv run pytest examples/counter/e2e ;;
+            Windows)
+              setup="$(ls dist/counter/bundle/nsis/*-setup.exe)"
+              MSYS_NO_PATHCONV=1 "$setup" /S  # else Git Bash turns /S into a path and the installer waits on its UI
+              export BRIOCHETTE_LAUNCH="$LOCALAPPDATA/counter/counter_app.exe"
+              uv run pytest examples/counter/e2e -v ;;
+          esac
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          PYTEST_ADDOPTS: --basetemp=dist/e2e
+      - name: The bundled app's logs
+        if: failure()
+        run: tail -n 50 dist/e2e/*/host.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: counter-${{ runner.os }}
+          path: dist/counter/bundle
+          if-no-files-found: warn

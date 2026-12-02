@@ -24,6 +24,13 @@ class NativeHost:
         """`handler` gets each event's JSON, on a thread that is not the app's."""
         self._native.set_event_handler(handler)
 
+    def check_components(self, sets):
+        """Whether the host was built with these component sets (name to
+        manifest hash). On False the host shows why in window 0."""
+        check = getattr(self._native, "check_components", None)
+        # A runtime from before the check: nothing to ask.
+        return True if check is None else check(_json(sets))
+
 
 def connect():
     """The native host, when running inside one; otherwise None."""

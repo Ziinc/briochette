@@ -14,7 +14,7 @@ briochette = "briochette.cli:main"
 briochette = "briochette.testing.plugin"
 
 [dependency-groups]
-dev = ["pytest>=8", "hypothesis>=6", "pyyaml>=6", "counter", "todo", "gallery", "playwright>=1.58,<1.65"]
+dev = ["pytest>=8", "hypothesis>=6", "pyyaml>=6", "counter", "todo", "gallery", "conformance", "styleguide", "playwright>=1.58,<1.65"]
 
 [build-system]
 requires = ["uv_build>=0.8,<0.12"]
@@ -24,10 +24,12 @@ build-backend = "uv_build"
 counter = { workspace = true }
 todo = { workspace = true }
 gallery = { workspace = true }
+conformance = { workspace = true }
+styleguide = { workspace = true }
 
 [tool.uv.workspace]
-members = ["examples/counter", "examples/todo", "examples/gallery"]
+members = ["examples/counter", "examples/todo", "examples/gallery", "examples/conformance", "examples/styleguide"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "examples/counter/tests", "examples/todo/tests", "examples/gallery/tests"]
+testpaths = ["tests", "examples/counter/tests", "examples/todo/tests", "examples/gallery/tests", "examples/conformance/tests", "examples/styleguide/tests"]
 addopts = "--import-mode=importlib"

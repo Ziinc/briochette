@@ -1,1 +1,1 @@
-Copied unchanged from Ziinc/levain fixtures/ at 131a36d.
+Copied unchanged from Ziinc/levain fixtures/ at 0f155a3 (levain#5).

@@ -6,6 +6,7 @@ import types
 
 import pytest
 
+from briochette import style
 from briochette import widgets
 from briochette.widgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -56,7 +57,7 @@ def test_uses_the_native_module_when_present(native):
     app = QApplication([])
     window = counter()
     window.show()
-    assert native.renders == [(0, {"root": window._node()})]
+    assert native.renders == [(0, {"root": window._node(), "theme": style.LIGHT})]
 
 
 def test_host_events_run_on_the_loop_and_patches_follow(native):
@@ -79,7 +80,7 @@ def test_resync_sends_the_window_whole(native):
     window = counter()
     window.show()
     app._dispatch({"type": "resync", "window": 0})
-    assert native.renders[-1] == (0, {"root": window._node()})
+    assert native.renders[-1] == (0, {"root": window._node(), "theme": style.LIGHT})
 
 
 def test_second_window_is_opened_and_closed_through_platform_calls(native):

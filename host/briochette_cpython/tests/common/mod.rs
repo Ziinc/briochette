@@ -23,8 +23,16 @@ extern "C" fn render(_: *mut c_void, window: u32, json: *const u8, len: usize) {
 extern "C" fn set_event_sink(_: *mut c_void, sink: EventSink) {
     *SINK.lock().unwrap() = Some(sink);
 }
-extern "C" fn check_components(_: *mut c_void, _: *const u8, _: usize) -> bool {
-    true
+pub static CHECKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Accepts every set but `mismatched`, recording what it was asked.
+extern "C" fn check_components(_: *mut c_void, json: *const u8, len: usize) -> bool {
+    // SAFETY: the caller passes a buffer valid for `len` bytes.
+    let json =
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(json, len) }).into_owned();
+    let ok = !json.contains("mismatched");
+    CHECKED.lock().unwrap().push(json);
+    ok
 }
 extern "C" fn call(_: *mut c_void, json: *const u8, len: usize) {
     let json = unsafe { std::slice::from_raw_parts(json, len) };

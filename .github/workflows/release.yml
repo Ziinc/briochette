@@ -1,0 +1,93 @@
+name: Release
+
+# Platform wheels of briochette with the host inside (briochette/_bin), so an
+# app's desktop build needs no Rust: `briochette build --target desktop` finds
+# the host there. The host links python-build-standalone's libpython, which
+# the build ships with each app.
+#
+# Wheels are attached to the GitHub release of a `v*` tag. Publishing to PyPI
+# is left to the maintainer's own trusted-publisher setup (see the last step).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            tag: manylinux_2_39_x86_64
+          - os: ubuntu-24.04-arm
+            tag: manylinux_2_39_aarch64
+          - os: macos-15
+            tag: macosx_14_0_arm64
+          - os: macos-15-intel
+            tag: macosx_14_0_x86_64
+          - os: windows-2025
+            tag: win_amd64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev \
+            libssl-dev libxkbcommon-dev libxkbcommon-x11-dev libvulkan-dev libwayland-dev \
+            libx11-xcb-dev libfontconfig-dev libfreetype-dev libgbm-dev libegl-dev libxrandr-dev clang
+      - name: python-build-standalone, which the host links
+        run: |
+          uv python install --managed-python 3.13
+          echo "PYO3_PYTHON=$(uv python find --managed-python --system 3.13)" >> "$GITHUB_ENV"
+      - run: cargo build -p briochette_host --release
+        working-directory: host
+      - name: The host and its Tauri project, in the package
+        run: |
+          bin=src/briochette/_bin
+          mkdir -p "$bin/project"
+          exe=briochette_host
+          [ "$RUNNER_OS" = Windows ] && exe="$exe.exe"
+          cp "host/target/release/$exe" "$bin/$exe"
+          cp -r host/briochette_host/tauri.conf.json host/briochette_host/Cargo.toml \
+            host/briochette_host/icons host/briochette_host/capabilities "$bin/project/"
+      - name: A wheel for this platform
+        run: |
+          uv build --wheel --out-dir dist
+          uvx wheel tags --remove --platform-tag "${{ matrix.tag }}" dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.tag }}
+          path: dist/*.whl
+
+  release:
+    needs: wheel
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # To publish to PyPI, add a trusted publisher for this workflow on PyPI
+      # and a step with pypa/gh-action-pypi-publish (permissions: id-token).

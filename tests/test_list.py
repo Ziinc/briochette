@@ -1,5 +1,6 @@
 """QListView over a model: a virtualized <list>, rows fetched by range."""
 
+from briochette import style
 from briochette.core import QAbstractListModel, QModelIndex, QStringListModel, Qt
 from briochette.widgets import QLabel, QListView, QVBoxLayout, QWidget
 
@@ -20,7 +21,7 @@ def test_list_node_carries_count_and_rows_event(qtbot):
     qtbot.wait(0)
     assert qtbot.host.tree(window.winId())["c"][1] == {
         "t": "list",
-        "a": {"class": "flex-1", "id": view._id, "phx-rows": view._id, "rows": "3"},
+        "a": {"class": "flex-1 " + style.CLASSES["QListView"], "id": view._id, "phx-rows": view._id, "rows": "3"},
         "c": [],
     }
 
@@ -34,7 +35,7 @@ def test_rows_are_sent_when_the_host_asks(qtbot):
     assert sorted(rows) == [10, 11, 12]
     assert rows[10] == {
         "t": "div",
-        "a": {"class": "px-2 py-1", "phx-click": view._id, "phx-value-row": "10", "role": "option"},
+        "a": {"class": style.ROW, "phx-click": view._id, "phx-value-row": "10", "role": "option"},
         "c": ["item 10"],
     }
 

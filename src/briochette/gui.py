@@ -18,6 +18,7 @@ __all__ = [
     "QResizeEvent",
     "QMoveEvent",
     "QDropEvent",
+    "QKeyEvent",
 ]
 
 _ids = itertools.count()
@@ -284,3 +285,21 @@ class QDropEvent(_Event):
 
     def acceptProposedAction(self):
         self.accept()
+
+
+class QKeyEvent(_Event):
+    """A key press. The host sends Android's back button as Key_Back."""
+
+    def __init__(self, type=None, key=0, modifiers=None, text=""):
+        super().__init__()
+        self._key, self._modifiers, self._text = key, modifiers or Qt.KeyboardModifier.NoModifier, text
+        self._accepted = False
+
+    def key(self):
+        return self._key
+
+    def modifiers(self):
+        return self._modifiers
+
+    def text(self):
+        return self._text
