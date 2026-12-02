@@ -11,6 +11,7 @@ def add(page, *texts):
 def test_add_check_and_delete(app_page):
     add(app_page, "Buy milk", "Feed cat")
     expect(app_page.get_by_text("2 of 2 left")).to_be_visible()
+    expect(app_page.get_by_role("textbox", name="New todo")).to_have_value("")
 
     app_page.get_by_role("checkbox", name="Buy milk").check()
     expect(app_page.get_by_text("1 of 2 left")).to_be_visible()
