@@ -62,6 +62,10 @@ class Qt:
         Window = 0x1
         WindowStaysOnTopHint = 0x00040000
 
+    class Orientation(enum.Enum):
+        Horizontal = 1
+        Vertical = 2
+
     class ApplicationState(enum.Enum):
         ApplicationSuspended = 0
         ApplicationHidden = 1

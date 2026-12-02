@@ -61,6 +61,8 @@ INPUT = "px-2 py-1 rounded border border-mid bg-base text-text"
 PROGRESS_CHUNK = "h-full bg-highlight"
 ROW = "px-2 py-1"
 ROW_SELECTED = "px-2 py-1 bg-highlight text-highlighted-text"
+POPUP = "absolute top-full left-0 w-full flex-col bg-base border border-mid rounded shadow-md"
+SLIDER_HANDLE = "size-4 rounded-full bg-button border border-mid shadow-sm cursor-grab"
 
 
 def classes_for(widget):

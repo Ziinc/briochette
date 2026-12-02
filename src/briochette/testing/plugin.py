@@ -74,7 +74,8 @@ class QtBot:
         )
         assert "disabled" not in attrs, f"{widget!r} is disabled"
         name = attrs.get("name", "value")
-        self._send(window, "change", attrs["phx-change"], {name: widget.text() + text, "_target": name})
+        current = widget.toPlainText() if hasattr(widget, "toPlainText") else widget.text()
+        self._send(window, "change", attrs["phx-change"], {name: current + text, "_target": name})
 
     def keyClick(self, widget, key, modifier=None, delay=-1):
         """Presses `key` with `modifier` in `widget`'s window: Return or Enter
