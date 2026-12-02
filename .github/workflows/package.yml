@@ -70,6 +70,7 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
       - name: The bundled app, end to end
+        timeout-minutes: 10
         run: |
           case "$RUNNER_OS" in
             Linux)
@@ -81,8 +82,9 @@ jobs:
             Windows)
               setup="$(ls dist/counter/bundle/nsis/*-setup.exe)"
               "$setup" /S
+              ls -R "$LOCALAPPDATA/counter" | head -20
               export BRIOCHETTE_LAUNCH="$LOCALAPPDATA/counter/counter_app.exe"
-              uv run pytest examples/counter/e2e ;;
+              uv run pytest examples/counter/e2e -v ;;
           esac
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
